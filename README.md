@@ -1,6 +1,6 @@
 # Precision Reasoning Lab
 
-An original, local-first cognitive-reasoning **research prototype**. It delivers a 24-item adaptive pilot across abstract, quantitative, verbal, deductive, spatial, and working-memory tasks.
+An original, local-first cognitive-reasoning **research prototype**. It delivers a 24–30 item adaptive pilot across abstract, quantitative, verbal, deductive, spatial, and working-memory tasks.
 
 It is **not** an IQ test, clinical instrument, employment/education selection tool, or Mensa qualifying test. The app intentionally does not show IQ or percentile claims: it lacks item calibration, representative norms, reliability evidence, external validation, and fairness analyses.
 
@@ -19,18 +19,19 @@ npm.cmd run build
 
 ## What is implemented
 
-- 36 original items, with 24 selected through a simple within-domain adaptive route
+- 36 original pilot items, with a 24–30 item information-based research route
 - Six CHC-informed domains: Gf, Gq, Gc, deductive reasoning, Gv, and Gwm
 - Standardised instructions, per-item time limits, shuffled options, memory-display masking, and focus-change flags
 - Local-only operation; no account, analytics, storage, or network submission
-- Transparent unnormed score report with profile by domain
-- Anonymous JSON export to support a future, consented calibration pipeline
+- Transparent unnormed completion report; it deliberately withholds individual ability, IQ, and percentile claims
+- Auditable JSON export with item version, route decisions, answer order, response onset, calibration state, and focus flags
+- Unit-tested item-quality gates and research-routing behaviour
 
-The `difficulty` and `discrimination` fields are editorial placeholders—not IRT estimates. They are only used for prototype item routing and a clearly labelled weighted-accuracy index.
+The item parameters are explicitly marked `editorial-placeholder`, not IRT estimates. They are used only for research routing and are never shown as an ability estimate.
 
 ## Scientific roadmap
 
-Read [the research synthesis](docs/research.md) for the full rationale and [the implementation plan](docs/implementation-plan.md) for the required work before any score can be described as an IQ estimate.
+Read [the research synthesis](docs/research.md), [the original validation plan](docs/implementation-plan.md), and the [v0.2 execution plan](docs/v0.2-implementation-plan.md) for the work required before any score can be described as an IQ estimate.
 
 ## Repository design principles
 

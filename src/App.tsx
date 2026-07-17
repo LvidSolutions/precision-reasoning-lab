@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { DOMAIN_LABELS, ITEM_BANK } from './itemBank'
+import { DOMAIN_LABELS } from './itemBank'
+import { MAX_ITEMS_PER_DOMAIN, MIN_ITEMS_PER_DOMAIN, chooseResearchItem, shouldAdvanceDomain } from './assessment'
 import { calculateResults, downloadJson } from './scoring'
-import { DOMAIN_ORDER, type Domain, type Item, type Response } from './types'
+import { DOMAIN_ORDER, type Domain, type Item, type Response, type RoutingDecision } from './types'
 
-const ITEMS_PER_DOMAIN = 4
 type Screen = 'intro' | 'test' | 'result'
 
 function shuffled<T>(values: T[]) {
@@ -13,19 +13,6 @@ function shuffled<T>(values: T[]) {
     ;[copy[i], copy[j]] = [copy[j], copy[i]]
   }
   return copy
-}
-
-function chooseNextItem(domain: Domain, usedIds: string[], responses: Response[]): Item {
-  const candidates = ITEM_BANK.filter((item) => item.domain === domain && !usedIds.includes(item.id))
-  const domainResponses = responses.filter((response) => response.domain === domain)
-  if (domainResponses.length === 0) {
-    return candidates.find((item) => item.difficulty === 2) ?? candidates[0]
-  }
-  const last = domainResponses.at(-1)!
-  const allCorrect = domainResponses.every((response) => response.correct)
-  const target = last.correct ? Math.min(3, last.difficulty + (allCorrect ? 1 : 0)) : Math.max(1, last.difficulty - 1)
-  const closest = [...candidates].sort((a, b) => Math.abs(a.difficulty - target) - Math.abs(b.difficulty - target))
-  return closest[0]
 }
 
 function formatTime(totalSeconds: number) {
@@ -41,16 +28,18 @@ export default function App() {
   const [currentItem, setCurrentItem] = useState<Item | null>(null)
   const [responses, setResponses] = useState<Response[]>([])
   const [usedIds, setUsedIds] = useState<string[]>([])
+  const [routing, setRouting] = useState<RoutingDecision[]>([])
   const [choiceOrder, setChoiceOrder] = useState<string[]>([])
   const [selected, setSelected] = useState<string | undefined>()
   const [remainingSeconds, setRemainingSeconds] = useState(0)
   const [memoryVisible, setMemoryVisible] = useState(false)
   const [focusFlags, setFocusFlags] = useState(0)
-  const startedAt = useRef(0)
+  const responseStartedAt = useRef(0)
+  const sessionStartedAt = useRef('')
 
   const currentDomain = DOMAIN_ORDER[currentDomainIndex]
   const progress = responses.length
-  const totalQuestions = DOMAIN_ORDER.length * ITEMS_PER_DOMAIN
+  const maxQuestions = DOMAIN_ORDER.length * MAX_ITEMS_PER_DOMAIN
   const results = useMemo(() => calculateResults(responses), [responses])
 
   function loadItem(item: Item) {
@@ -60,22 +49,29 @@ export default function App() {
     setSelected(undefined)
     setRemainingSeconds(item.limitSeconds)
     setMemoryVisible(Boolean(item.memoryExposureSeconds))
-    startedAt.current = Date.now()
+    responseStartedAt.current = item.memoryExposureSeconds ? 0 : Date.now()
+  }
+
+  function loadResearchItem(domain: Domain, ids: string[], nextResponses: Response[]) {
+    const selection = chooseResearchItem(domain, ids, nextResponses)
+    setRouting((previous) => [...previous, selection.routing])
+    loadItem(selection.item)
   }
 
   function startTest() {
-    const first = chooseNextItem(DOMAIN_ORDER[0], [], [])
     setResponses([])
     setUsedIds([])
+    setRouting([])
     setCurrentDomainIndex(0)
     setFocusFlags(0)
+    sessionStartedAt.current = new Date().toISOString()
     setScreen('test')
-    loadItem(first)
+    loadResearchItem(DOMAIN_ORDER[0], [], [])
   }
 
   function submitAnswer(answer = selected, timedOut = false) {
     if (!currentItem) return
-    const elapsed = Math.min(currentItem.limitSeconds, Math.max(0, Math.round((Date.now() - startedAt.current) / 1000)))
+    const elapsed = responseStartedAt.current === 0 ? 0 : Math.min(currentItem.limitSeconds, Math.max(0, Math.round((Date.now() - responseStartedAt.current) / 1000)))
     const response: Response = {
       itemId: currentItem.id,
       domain: currentItem.domain,
@@ -85,12 +81,14 @@ export default function App() {
       difficulty: currentItem.difficulty,
       discrimination: currentItem.discrimination,
       timedOut,
+      optionOrder: choiceOrder,
+      responseStartedAt: responseStartedAt.current === 0 ? '' : new Date(responseStartedAt.current).toISOString(),
     }
     const nextResponses = [...responses, response]
     setResponses(nextResponses)
-    const domainAnswered = nextResponses.filter((entry) => entry.domain === currentDomain).length
-    if (domainAnswered < ITEMS_PER_DOMAIN) {
-      loadItem(chooseNextItem(currentDomain, [...usedIds, currentItem.id], nextResponses))
+    const nextIds = [...new Set([...usedIds, currentItem.id])]
+    if (!shouldAdvanceDomain(currentDomain, nextResponses)) {
+      loadResearchItem(currentDomain, nextIds, nextResponses)
       return
     }
     const nextDomainIndex = currentDomainIndex + 1
@@ -100,7 +98,7 @@ export default function App() {
       return
     }
     setCurrentDomainIndex(nextDomainIndex)
-    loadItem(chooseNextItem(DOMAIN_ORDER[nextDomainIndex], [...usedIds, currentItem.id], nextResponses))
+    loadResearchItem(DOMAIN_ORDER[nextDomainIndex], nextIds, nextResponses)
   }
 
   useEffect(() => {
@@ -120,7 +118,10 @@ export default function App() {
 
   useEffect(() => {
     if (screen !== 'test' || !currentItem?.memoryExposureSeconds || !memoryVisible) return
-    const hideMemory = window.setTimeout(() => setMemoryVisible(false), currentItem.memoryExposureSeconds * 1000)
+    const hideMemory = window.setTimeout(() => {
+      responseStartedAt.current = Date.now()
+      setMemoryVisible(false)
+    }, currentItem.memoryExposureSeconds * 1000)
     return () => window.clearTimeout(hideMemory)
   }, [screen, currentItem?.id, currentItem?.memoryExposureSeconds, memoryVisible])
 
@@ -132,6 +133,23 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', onVisibilityChange)
   }, [screen])
 
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (screen !== 'test' || memoryVisible || !currentItem) return
+      const index = Number(event.key) - 1
+      if (index >= 0 && index < choiceOrder.length) {
+        event.preventDefault()
+        setSelected(choiceOrder[index])
+      }
+      if (event.key === 'Enter' && selected) {
+        event.preventDefault()
+        submitAnswer()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [screen, memoryVisible, currentItem?.id, choiceOrder, selected])
+
   if (screen === 'intro') {
     return <main className="shell">
       <header className="hero"><p className="eyebrow">Precision Reasoning Lab · prototype</p><h1>Measure reasoning carefully.<br /><em>Report uncertainty honestly.</em></h1><p className="lede">A local-only, original, multi-domain cognitive-reasoning pilot. It is designed for psychometric development—not diagnosis, selection, Mensa qualification, or an IQ claim.</p></header>
@@ -141,7 +159,7 @@ export default function App() {
       </section>
       <section className="warning"><strong>Important:</strong> The app intentionally withholds IQ and percentile estimates. Those require a validated item calibration, representative norms, reliability evidence, and fairness analysis. The score you receive is only an unnormed pilot index.</section>
       <label className="consent"><input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} /> I understand this is an unvalidated research prototype, not an IQ test or clinical assessment.</label>
-      <button className="primary" disabled={!accepted} onClick={startTest}>Begin 24-item session <span>→</span></button>
+      <button className="primary" disabled={!accepted} onClick={startTest}>Begin research session <span>→</span></button>
       <footer>Original content · local storage is not used · session export is optional</footer>
     </main>
   }
@@ -150,9 +168,9 @@ export default function App() {
     const domainNumber = currentDomainIndex + 1
     return <main className="shell test-shell">
       <header className="test-header"><div><p className="eyebrow">Domain {domainNumber} / {DOMAIN_ORDER.length}</p><h1>{DOMAIN_LABELS[currentDomain].label}</h1></div><div className="timer" aria-live="polite">{formatTime(remainingSeconds)}</div></header>
-      <div className="progress" aria-label={`Question ${progress + 1} of ${totalQuestions}`}><span style={{ width: `${(progress / totalQuestions) * 100}%` }} /></div>
+      <div className="progress" aria-label={`Question ${progress + 1}; up to ${maxQuestions} questions`}><span style={{ width: `${(progress / maxQuestions) * 100}%` }} /></div>
       <section className="item-card">
-        <div className="item-meta"><span>{currentItem.title}</span><span>Item {progress + 1} of {totalQuestions}</span></div>
+        <div className="item-meta"><span>{currentItem.title}</span><span>Item {progress + 1} · minimum {DOMAIN_ORDER.length * MIN_ITEMS_PER_DOMAIN}, maximum {maxQuestions}</span></div>
         {memoryVisible ? <div className="memory-stage"><p>MEMORISE</p><pre>{currentItem.display}</pre><small>This will disappear shortly.</small></div> : <>
           <h2>{currentItem.prompt}</h2>
           {currentItem.display && <pre className="pattern">{currentItem.display}</pre>}
@@ -165,11 +183,11 @@ export default function App() {
   }
 
   return <main className="shell result-shell">
-    <header className="hero"><p className="eyebrow">Session complete</p><h1>Result: <em>not yet normed.</em></h1><p className="lede">Your score is deliberately reported as an unnormed prototype result. An IQ number here would look precise, but would not be scientifically defensible.</p></header>
-    <section className="score-card"><div><span>Provisional reasoning index</span><strong>{results.provisionalReasoningIndex}<small>/100</small></strong><p>Difficulty- and discrimination-weighted accuracy. These are design weights, not calibrated IRT parameters.</p></div><div className="score-details"><p><b>{results.rawCorrect}/{results.totalItems}</b> items correct</p><p><b>{formatTime(results.elapsedSeconds)}</b> active item time</p><p><b>{focusFlags}</b> focus-change flags</p></div></section>
-    <section className="domain-results">{results.byDomain.map((entry) => { const percent = entry.weightedPossible ? Math.round((entry.weightedCorrect / entry.weightedPossible) * 100) : 0; return <article key={entry.domain}><div><span>{DOMAIN_LABELS[entry.domain].code}</span><h2>{DOMAIN_LABELS[entry.domain].label}</h2><p>{DOMAIN_LABELS[entry.domain].description}</p></div><strong>{percent}<small>%</small></strong><div className="bar"><span style={{ width: `${percent}%` }} /></div><small>{entry.correct}/{entry.answered} items correct</small></article> })}</section>
+    <header className="hero"><p className="eyebrow">Session complete</p><h1>Result: <em>research-only.</em></h1><p className="lede">No individual ability score is shown. This record is designed to support later calibration, not to imitate precision before the evidence exists.</p></header>
+    <section className="score-card"><div><span>Protocol completion</span><strong>{results.rawCorrect}<small> / {results.totalItems} correct</small></strong><p>Descriptive item performance only. It is not an IQ, percentile, ability estimate, or stable domain profile.</p></div><div className="score-details"><p><b>{formatTime(results.elapsedSeconds)}</b> response time after stimuli appeared</p><p><b>{focusFlags}</b> focus-change flags</p><p><b>{routing.length}</b> recorded route decisions</p></div></section>
+    <section className="domain-results">{results.byDomain.map((entry) => { const proportion = entry.answered ? Math.round((entry.correct / entry.answered) * 100) : 0; return <article key={entry.domain}><div><span>{DOMAIN_LABELS[entry.domain].code}</span><h2>{DOMAIN_LABELS[entry.domain].label}</h2><p>{DOMAIN_LABELS[entry.domain].description}</p></div><strong>{entry.correct}<small> / {entry.answered}</small></strong><div className="bar"><span style={{ width: `${proportion}%` }} /></div><small>Descriptive item proportion; not a domain score.</small></article> })}</section>
     <section className="warning"><strong>No IQ or percentile:</strong> this item bank has not been calibrated against a representative reference population, independently validated against an established cognitive battery, or tested for measurement invariance. Retaking it will also create practice effects.</section>
     <section className="next"><h2>What would make a future score defensible?</h2><ol><li>Pilot a much larger item bank on a stratified, consented sample.</li><li>Remove weak or biased items; estimate item parameters using an appropriate IRT model.</li><li>Cross-validate against established supervised measures and publish reliability, SEM, and uncertainty intervals.</li><li>Only then create age/language/region-specific norms, with an explicit revision date and margin of error.</li></ol></section>
-    <div className="actions"><button className="primary" onClick={() => downloadJson({ instrument: 'Precision Reasoning Lab v0.1.0', completedAt: new Date().toISOString(), focusFlags, responses, results })}>Export anonymous session JSON</button><button className="secondary" onClick={() => window.location.reload()}>Return to start</button></div>
+    <div className="actions"><button className="primary" onClick={() => downloadJson({ instrument: 'Precision Reasoning Lab', instrumentVersion: '0.2.0-research', calibrationState: 'editorial-placeholder', sessionStartedAt: sessionStartedAt.current, completedAt: new Date().toISOString(), focusFlags, responses, routing, results })}>Export research-session JSON</button><button className="secondary" onClick={() => window.location.reload()}>Return to start</button></div>
   </main>
 }

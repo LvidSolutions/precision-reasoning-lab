@@ -9,7 +9,19 @@ export const DOMAIN_LABELS: Record<Domain, { label: string; code: string; descri
   workingMemory: { label: 'Working memory', code: 'Gwm', description: 'Holding and manipulating information over a brief interval.' },
 }
 
-const make = (item: Item): Item => item
+const make = (item: Omit<Item, 'version' | 'family' | 'language' | 'status' | 'parameters'> & Partial<Pick<Item, 'version' | 'family' | 'language' | 'status' | 'parameters'>>): Item => ({
+  ...item,
+  version: item.version ?? '1.1.0',
+  family: item.family ?? `${item.domain}-reasoning`,
+  language: item.language ?? 'en',
+  status: item.status ?? 'pilot-ready',
+  parameters: item.parameters ?? {
+    discrimination: item.discrimination,
+    difficulty: item.difficulty - 2,
+    guessing: 0.25,
+    source: 'editorial-placeholder',
+  },
+})
 
 // All items are original for this project. Difficulty and discrimination are design placeholders,
 // not calibrated IRT parameters; no normative IQ conversion is permitted until calibration.
