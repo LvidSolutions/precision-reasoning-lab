@@ -15,9 +15,6 @@ export function calculateResults(responses: Response[]) {
     }
   })
 
-  const totalPossible = responses.reduce((sum, response) => sum + response.discrimination, 0)
-  const totalCorrect = responses.filter((response) => response.correct).reduce((sum, response) => sum + response.discrimination, 0)
-  const weightedAccuracy = totalPossible === 0 ? 0 : totalCorrect / totalPossible
   const rawCorrect = responses.filter((response) => response.correct).length
   const elapsedSeconds = responses.reduce((sum, response) => sum + response.elapsedSeconds, 0)
 
@@ -25,10 +22,8 @@ export function calculateResults(responses: Response[]) {
     byDomain,
     rawCorrect,
     totalItems: responses.length,
-    weightedAccuracy,
-    provisionalReasoningIndex: Math.round(weightedAccuracy * 100),
     elapsedSeconds,
-    resultStatement: 'Unnormed pilot result — no IQ or population percentile can be validly reported.',
+    resultStatement: 'Unnormed research result — no individual ability estimate, IQ, or population percentile can be validly reported.',
     domainLabels: DOMAIN_LABELS,
   }
 }

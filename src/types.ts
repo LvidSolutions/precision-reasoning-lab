@@ -9,6 +9,17 @@ export const DOMAIN_ORDER = [
 
 export type Domain = (typeof DOMAIN_ORDER)[number]
 
+export type CalibrationState = 'editorial-placeholder' | 'pilot-calibrated' | 'operational-calibrated'
+export type ItemStatus = 'draft' | 'content-reviewed' | 'pilot-ready' | 'retired'
+
+export type IrtParameters = {
+  discrimination: number
+  difficulty: number
+  guessing: number
+  source: CalibrationState
+  calibrationVersion?: string
+}
+
 export type Item = {
   id: string
   domain: Domain
@@ -21,6 +32,11 @@ export type Item = {
   discrimination: number
   limitSeconds: number
   memoryExposureSeconds?: number
+  version: string
+  family: string
+  language: 'en'
+  status: ItemStatus
+  parameters: IrtParameters
 }
 
 export type Response = {
@@ -32,6 +48,18 @@ export type Response = {
   difficulty: number
   discrimination: number
   timedOut: boolean
+  optionOrder: string[]
+  responseStartedAt: string
+}
+
+export type RoutingDecision = {
+  domain: Domain
+  itemId: string
+  candidateIds: string[]
+  provisionalTheta: number
+  provisionalStandardError: number
+  itemInformation: number
+  calibrationState: CalibrationState
 }
 
 export type DomainResult = {
