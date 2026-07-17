@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { DOMAIN_LABELS } from './itemBank'
+import { DOMAIN_LABELS, ITEM_BANK } from './itemBank'
 import { MAX_ITEMS_PER_DOMAIN, MIN_ITEMS_PER_DOMAIN, chooseResearchItem, shouldAdvanceDomain } from './assessment'
 import { calculateResults, downloadJson } from './scoring'
 import BellCurve from './BellCurve'
@@ -44,6 +44,7 @@ export default function App() {
   const maxQuestions = DOMAIN_ORDER.length * MAX_ITEMS_PER_DOMAIN
   const results = useMemo(() => calculateResults(responses), [responses])
   const scoringReadiness = normingReadiness(ACTIVE_NORM_PROFILE)
+  const pilotReadyItems = ITEM_BANK.filter((item) => item.status === 'pilot-ready').length
 
   function loadItem(item: Item) {
     setCurrentItem(item)
@@ -157,7 +158,7 @@ export default function App() {
     return <main className="shell">
       <header className="hero"><p className="eyebrow">Precision Reasoning Lab · prototype</p><h1>Measure reasoning carefully.<br /><em>Report uncertainty honestly.</em></h1><p className="lede">A local-only, original, multi-domain cognitive-reasoning pilot. It is designed for psychometric development—not diagnosis, selection, Mensa qualification, or an IQ claim.</p></header>
       <section className="card setup-grid">
-        <div><h2>What this session does</h2><p>It uses research routing to select 4–5 items in each of 6 domains. It records correctness and response time locally in your browser; nothing is transmitted.</p><div className="domain-chips">{DOMAIN_ORDER.map((domain) => <span key={domain}>{DOMAIN_LABELS[domain].code} · {DOMAIN_LABELS[domain].label}</span>)}</div></div>
+        <div><h2>What this session does</h2><p>It uses research routing to select 4–5 items in each of 6 domains from {pilotReadyItems} pilot-ready items. The versioned source bank contains {ITEM_BANK.length} items; items still awaiting independent review are excluded. It records correctness and response time locally in your browser; nothing is transmitted.</p><div className="domain-chips">{DOMAIN_ORDER.map((domain) => <span key={domain}>{DOMAIN_LABELS[domain].code} · {DOMAIN_LABELS[domain].label}</span>)}</div></div>
         <div className="conditions"><h2>Standardise your conditions</h2><ul><li>Use a desktop or laptop, a quiet room, and a stable display.</li><li>Do not use notes, calculators, searches, or assistance.</li><li>Complete in one sitting; each item is timed.</li><li>Do not retake the same form—practice effects distort scores.</li></ul></div>
       </section>
       <section className="warning"><strong>Important:</strong> The app intentionally withholds IQ and percentile estimates. Those require a validated item calibration, representative norms, reliability evidence, and fairness analysis. This session reports descriptive research data only—never an individual ability score.</section>
@@ -193,6 +194,6 @@ export default function App() {
     <section className="norm-status"><p className="eyebrow">IQ scoring gate</p><h2>{scoringReadiness.ready ? 'Validated norm profile active' : 'IQ and percentile calculation disabled'}</h2><p>{scoringReadiness.ready ? 'A versioned validated profile is active. Any result must still be reported with its uncertainty interval.' : 'The software contains a tested deviation-IQ conversion engine, but it cannot run until all evidence requirements are met.'}</p>{!scoringReadiness.ready && <ul>{scoringReadiness.missing.map((reason) => <li key={reason}>{reason}</li>)}</ul>}</section>
     <section className="warning"><strong>No IQ or percentile:</strong> this item bank has not been calibrated against a representative reference population, independently validated against an established cognitive battery, or tested for measurement invariance. Retaking it will also create practice effects.</section>
     <section className="next"><h2>What would make a future score defensible?</h2><ol><li>Pilot a much larger item bank on a stratified, consented sample.</li><li>Remove weak or biased items; estimate item parameters using an appropriate IRT model.</li><li>Cross-validate against established supervised measures and publish reliability, SEM, and uncertainty intervals.</li><li>Only then create age/language/region-specific norms, with an explicit revision date and margin of error.</li></ol></section>
-    <div className="actions"><button className="primary" onClick={() => downloadJson({ instrument: 'Precision Reasoning Lab', instrumentVersion: '0.2.0-research', calibrationState: 'editorial-placeholder', sessionStartedAt: sessionStartedAt.current, completedAt: new Date().toISOString(), focusFlags, responses, routing, results })}>Export research-session JSON</button><button className="secondary" onClick={() => window.location.reload()}>Return to start</button></div>
+    <div className="actions"><button className="primary" onClick={() => downloadJson({ instrument: 'Precision Reasoning Lab', instrumentVersion: '0.4.0-research', calibrationState: 'editorial-placeholder', sessionStartedAt: sessionStartedAt.current, completedAt: new Date().toISOString(), focusFlags, responses, routing, results })}>Export research-session JSON</button><button className="secondary" onClick={() => window.location.reload()}>Return to start</button></div>
   </main>
 }

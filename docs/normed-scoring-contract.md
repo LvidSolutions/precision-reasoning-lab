@@ -14,7 +14,7 @@ deviation IQ = 100 + 15 × z
 IQ standard error = 15 × (theta standard error / standardDeviationTheta)
 ```
 
-The product must report an interval, not just an integer, and the associated percentile must be derived from the same specified norm distribution. This is only a scale conversion. It does not make the underlying theta estimate valid.
+The product must report an interval, not just an integer. The associated percentile must be interpolated from an empirical, versioned percentile table from the same norm sample—it must not be manufactured from the visual reference bell curve. This is only a scale conversion. It does not make the underlying theta estimate valid.
 
 ## Hard activation requirements
 
@@ -23,7 +23,7 @@ The product must report an interval, not just an integer, and the associated per
 1. Item parameters were estimated from an approved, documented calibration study—not authored as placeholders.
 2. The score model and dimensionality were independently reviewed and fit acceptably.
 3. The profile is based on a representative, documented target-population sample; this programme uses a minimum threshold of 1,000 only as a basic floor, not proof of tail precision.
-4. Reliability, conditional SEM, practice effects, and device/administration equivalence are documented.
+4. Reliability, conditional SEM, item-parameter uncertainty, practice effects, and device/administration equivalence are documented.
 5. DIF/measurement-invariance and accessibility/fairness reviews are documented for prespecified groups with adequate samples.
 6. External validation against appropriate supervised reference assessments is documented.
 7. The profile includes an immutable ID, score/calibration version, target-population statement, norming date, sample-size documentation, and a retirement/revision policy.
@@ -33,7 +33,7 @@ The product must report an interval, not just an integer, and the associated per
 
 - The curve shown without an active profile is an **illustration of the conventional IQ scale**, not a distribution of users and not evidence that scores are normal.
 - It must have no participant marker, percentile, high-IQ threshold, or implicit ranking while the profile is inactive.
-- Once active, the curve must name the exact population and norming version. Any score marker must include its confidence interval.
+- Once active, the curve must name the exact population and norming version. A reference bell shape is not a substitute for an observed distribution; any score marker must include its confidence interval.
 - No claim of being “better than Mensa” may be made without a preregistered, independent head-to-head study using the same target population, clear comparison endpoints, and appropriate supervision/security conditions.
 
 ## Profile lifecycle
