@@ -33,6 +33,8 @@ The item parameters are explicitly marked `editorial-placeholder`, not IRT estim
 
 Read [the research synthesis](docs/research.md), [the original validation plan](docs/implementation-plan.md), and the [v0.2 execution plan](docs/v0.2-implementation-plan.md) for the work required before any score can be described as an IQ estimate.
 
+The app includes a visible bell-curve explainer and a tested, but deliberately locked, deviation-IQ conversion engine. See the [normed scoring contract](docs/normed-scoring-contract.md): it specifies the evidence required before a real norm profile can activate scoring.
+
 ## Repository design principles
 
 1. Never manufacture precision. No normal-distribution conversion without valid norms.
