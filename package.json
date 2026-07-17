@@ -1,13 +1,17 @@
 {
   "name": "precision-reasoning-lab",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "tsc -b --pretty false",
     "test": "vitest run",
+    "test:psychometrics": "vitest run src/scoring.test.ts",
+    "validate:items": "vitest run src/itemQuality.test.ts src/memory.test.ts",
+    "simulate": "vitest run src/simulation.test.ts",
+    "analyze:scoring": "vitest run src/scoring.test.ts src/simulation.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {

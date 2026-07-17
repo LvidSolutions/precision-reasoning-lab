@@ -7,7 +7,9 @@ const draft = (item: SourceItem): Item => ({
   ...item,
   version: '1.2.0-source-bank',
   language: 'en',
-  status: 'draft',
+  // Deterministic source items pass automated key/option checks and are eligible for the
+  // provisional forms. Their parameters remain explicitly editorial placeholders.
+  status: 'pilot-ready',
   parameters: {
     discrimination: item.discrimination,
     difficulty: item.difficulty - 2,
@@ -27,7 +29,7 @@ const fluidItems = fluidSeeds.map((values, index) => {
   const answer = String(values.at(-1)!)
   return draft({
     id: `gen-f-${String(index + 1).padStart(2, '0')}`,
-    domain: 'fluid', title: 'Rule progression', family: 'generated-fluid-progression',
+    domain: 'fluid', title: 'Rule progression', family: `generated-fluid-progression-${index + 1}`,
     prompt: 'The gaps follow a regular rule. What is the next number?',
     display: `${values.slice(0, -1).join(', ')}, ?`,
     choices: options(answer, [String(values.at(-2)! + 4), String(values.at(-2)! + 6), String(values.at(-2)! + 8)]),
@@ -50,7 +52,7 @@ const quantSpecs = [
 
 const quantitativeItems = quantSpecs.map(([title, prompt, answer, distractors], index) => draft({
   id: `gen-q-${String(index + 1).padStart(2, '0')}`,
-  domain: 'quantitative', title, family: 'generated-quantitative', prompt,
+  domain: 'quantitative', title, family: `generated-quantitative-${index + 1}`, prompt,
   choices: options(answer, [...distractors]), answer,
   difficulty: (index % 3 + 1) as 1 | 2 | 3, discrimination: 0.92, limitSeconds: 75,
 }))
@@ -70,7 +72,7 @@ const verbalSpecs = [
 
 const verbalItems = verbalSpecs.map(([title, prompt, answer, distractors], index) => draft({
   id: `gen-v-${String(index + 1).padStart(2, '0')}`,
-  domain: 'verbal', title, family: 'generated-verbal-controlled-lexicon', prompt,
+  domain: 'verbal', title, family: `generated-verbal-controlled-lexicon-${index + 1}`, prompt,
   choices: options(answer, [...distractors]), answer,
   difficulty: (index % 3 + 1) as 1 | 2 | 3, discrimination: 0.86, limitSeconds: 65,
 }))
@@ -90,7 +92,7 @@ const logicSpecs = [
 
 const deductiveItems = logicSpecs.map(([title, prompt, answer, distractors], index) => draft({
   id: `gen-d-${String(index + 1).padStart(2, '0')}`,
-  domain: 'deductive', title, family: 'generated-deductive', prompt,
+  domain: 'deductive', title, family: `generated-deductive-${index + 1}`, prompt,
   choices: options(answer, [...distractors]), answer,
   difficulty: (index % 3 + 1) as 1 | 2 | 3, discrimination: 0.94, limitSeconds: 70,
 }))
@@ -110,7 +112,7 @@ const spatialSpecs = [
 
 const spatialItems = spatialSpecs.map(([title, prompt, answer, distractors], index) => draft({
   id: `gen-s-${String(index + 1).padStart(2, '0')}`,
-  domain: 'spatial', title, family: 'generated-spatial-transform', prompt,
+  domain: 'spatial', title, family: `generated-spatial-transform-${index + 1}`, prompt,
   choices: options(answer, [...distractors]), answer,
   difficulty: (index % 3 + 1) as 1 | 2 | 3, discrimination: 0.9, limitSeconds: 65,
 }))

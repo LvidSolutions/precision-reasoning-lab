@@ -12,6 +12,7 @@ export type Domain = (typeof DOMAIN_ORDER)[number]
 export type CalibrationState = 'editorial-placeholder' | 'pilot-calibrated' | 'operational-calibrated'
 export type ItemStatus = 'draft' | 'content-reviewed' | 'pilot-ready' | 'retired'
 export type MemoryRule = 'reverse' | 'sortAscending' | 'lastThree' | 'middleThree'
+export type TestMode = 'quick' | 'standard' | 'extended'
 
 export type IrtParameters = {
   discrimination: number
@@ -36,6 +37,14 @@ export type Item = {
   memoryRule?: MemoryRule
   version: string
   family: string
+  subdomain?: string
+  familySignature?: string
+  enemyItemIds?: string[]
+  complexityScore?: number
+  targetTheta?: number
+  solution?: string
+  sourceType?: 'original' | 'public-domain' | 'open-license'
+  speeded?: boolean
   language: 'en'
   status: ItemStatus
   parameters: IrtParameters
