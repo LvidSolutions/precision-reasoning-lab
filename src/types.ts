@@ -11,6 +11,7 @@ export type Domain = (typeof DOMAIN_ORDER)[number]
 
 export type CalibrationState = 'editorial-placeholder' | 'pilot-calibrated' | 'operational-calibrated'
 export type ItemStatus = 'draft' | 'content-reviewed' | 'pilot-ready' | 'retired'
+export type MemoryRule = 'reverse' | 'sortAscending' | 'lastThree' | 'middleThree'
 
 export type IrtParameters = {
   discrimination: number
@@ -32,6 +33,7 @@ export type Item = {
   discrimination: number
   limitSeconds: number
   memoryExposureSeconds?: number
+  memoryRule?: MemoryRule
   version: string
   family: string
   language: 'en'

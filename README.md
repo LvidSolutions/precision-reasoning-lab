@@ -19,7 +19,7 @@ npm.cmd run build
 
 ## What is implemented
 
-- 36 original pilot items, with a 24–30 item information-based research route
+- A versioned 108-item source bank (18 items per domain); 48 pilot-ready items feed the current 24–30 item route, while 60 deterministic source items remain excluded until independent content review
 - Six CHC-informed domains: Gf, Gq, Gc, deductive reasoning, Gv, and Gwm
 - Standardised instructions, per-item time limits, shuffled options, memory-display masking, and focus-change flags
 - Local-only operation; no account, analytics, storage, or network submission
@@ -27,11 +27,11 @@ npm.cmd run build
 - Auditable JSON export with item version, route decisions, answer order, response onset, calibration state, and focus flags
 - Unit-tested item-quality gates and research-routing behaviour
 
-The item parameters are explicitly marked `editorial-placeholder`, not IRT estimates. They are used only for research routing and are never shown as an ability estimate.
+The item parameters are explicitly marked `editorial-placeholder`, not IRT estimates. They are used only for research routing and are never shown as an ability estimate. Every working-memory item has a machine-readable transformation rule and a test that recomputes its keyed answer from the masked stimulus.
 
 ## Scientific roadmap
 
-Read [the research synthesis](docs/research.md), [the original validation plan](docs/implementation-plan.md), and the [v0.2 execution plan](docs/v0.2-implementation-plan.md) for the work required before any score can be described as an IQ estimate.
+Read [the research synthesis](docs/research.md), [the original validation plan](docs/implementation-plan.md), [the v0.2 execution plan](docs/v0.2-implementation-plan.md), and the [v0.4 evidence roadmap](docs/v0.4-future-plan.md) for the work required before any score can be described as an IQ estimate.
 
 The app includes a visible bell-curve explainer and a tested, but deliberately locked, deviation-IQ conversion engine. See the [normed scoring contract](docs/normed-scoring-contract.md): it specifies the evidence required before a real norm profile can activate scoring.
 

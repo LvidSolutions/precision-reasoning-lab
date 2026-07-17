@@ -12,6 +12,14 @@ describe('item-bank quality gates', () => {
   it('keeps all keyed answers in their option sets', () => {
     for (const item of ITEM_BANK) expect(item.choices).toContain(item.answer)
   })
+
+  it('keeps a balanced 100+ item versioned source bank while routing only reviewed pilot items', () => {
+    expect(ITEM_BANK.length).toBeGreaterThanOrEqual(100)
+    for (const domain of ['fluid', 'quantitative', 'verbal', 'deductive', 'spatial', 'workingMemory'] as const) {
+      expect(ITEM_BANK.filter((item) => item.domain === domain).length).toBeGreaterThanOrEqual(18)
+      expect(ITEM_BANK.filter((item) => item.domain === domain && item.status === 'pilot-ready').length).toBeGreaterThanOrEqual(8)
+    }
+  })
 })
 
 describe('research routing', () => {
